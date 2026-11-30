@@ -8,7 +8,7 @@ import type { OwnerResponseSummary } from './ownerResponse';
 const RESPONSE_COLUMNS =
   'id, responded_at, choice, handover_method, has_more_discs, shipping_name, shipping_street, shipping_postal_code, ' +
   'shipping_city, shipping_country, ' +
-  'discs!inner(external_id, created_at, disc_name, disc_colour, owner_name, owner_phone_number)';
+  'discs!inner(external_id, created_at, disc_name, disc_colour, course, owner_name, owner_phone_number)';
 
 /**
  * What the select above reads back.
@@ -33,6 +33,7 @@ type Row = {
     created_at: string | null;
     disc_name: string;
     disc_colour: string;
+    course: string | null;
     owner_name: string | null;
     owner_phone_number: string | null;
   };
@@ -72,6 +73,7 @@ export async function queryUnhandledOwnerResponses(supabase: SupabaseClient): Pr
         discRegisteredAt: row.discs.created_at ?? null,
         discName: row.discs.disc_name,
         discColour: row.discs.disc_colour,
+        discCourse: row.discs.course ?? null,
         ownerName: row.discs.owner_name ?? null,
         ownerPhoneNumber: row.discs.owner_phone_number ?? null,
         choice: row.choice,

@@ -18,6 +18,11 @@ type Props = {
    * or null when this club has none. See specs/06-messaging-and-templates.md.
    */
   messageCategoryId: number | null;
+  /**
+   * Whether this club files discs under a course. Where it does, the discs sit
+   * on the shelf by course, so the card names the course to search.
+   */
+  showCourse: boolean;
 };
 
 /**
@@ -28,7 +33,7 @@ type Props = {
  * for; acting on it is still a decision, and one an answer from a link should
  * not make on the admin's behalf.
  */
-export default function OwnerResponsesPage({ responses, messageCategoryId }: Props): JSX.Element {
+export default function OwnerResponsesPage({ responses, messageCategoryId, showCourse }: Props): JSX.Element {
   return (
     <div>
       <H2 className="mt-8 mb-2">Omistajien vastaukset</H2>
@@ -41,7 +46,12 @@ export default function OwnerResponsesPage({ responses, messageCategoryId }: Pro
       {responses.length === 0 && <p className="text-fg-muted">Ei uusia vastauksia.</p>}
 
       {responses.map((response) => (
-        <ResponseItem key={response.id} response={response} messageCategoryId={messageCategoryId} />
+        <ResponseItem
+          key={response.id}
+          response={response}
+          messageCategoryId={messageCategoryId}
+          showCourse={showCourse}
+        />
       ))}
     </div>
   );
@@ -50,9 +60,11 @@ export default function OwnerResponsesPage({ responses, messageCategoryId }: Pro
 function ResponseItem({
   response,
   messageCategoryId,
+  showCourse,
 }: {
   response: OwnerResponseSummary;
   messageCategoryId: number | null;
+  showCourse: boolean;
 }): JSX.Element {
   const method = handoverMethodLabel(response.handoverMethod);
 
@@ -69,6 +81,9 @@ function ResponseItem({
           <span className="font-bold">
             {response.discColour} {response.discName}
           </span>
+
+          {/* Which shelf to look on. Absent for a disc saved without a course. */}
+          {showCourse && response.discCourse && <span className="text-sm">Rata: {response.discCourse}</span>}
 
           <span className={response.choice === OwnerChoice.GivesUp ? 'text-sm text-warning' : 'text-sm'}>
             {ownerChoiceLabel(response.choice)}

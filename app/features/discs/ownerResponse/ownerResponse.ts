@@ -55,6 +55,8 @@ export type OwnerResponseSummary = {
   discRegisteredAt: string | null;
   discName: string;
   discColour: string;
+  /** The course the disc was found on (`discs.course`); null when none was recorded. */
+  discCourse: string | null;
   ownerName: string | null;
   ownerPhoneNumber: string | null;
   choice: OwnerChoiceValue;

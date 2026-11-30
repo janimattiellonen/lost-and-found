@@ -63,7 +63,9 @@ admin's inbox at `/responses`. Background: `docs/getting-a-disc-back-to-its-owne
    link is no longer in use), with the club's contact email. Same screen for all
    of them, so a guess learns nothing.
 9. Admin opens `/responses` ("Omistajien vastaukset") → unhandled answers,
-   newest first: disc, choice, method, the phone number as an `sms:` link (tapping it
+   newest first: disc, the course it was found on ("Rata: Oittaa" (course:
+   Oittaa) — only for a club that files discs under a course, see "Rules &
+   constraints"), choice, method, the phone number as an `sms:` link (tapping it
    opens a message to the owner, not a call; a number that cannot be texted — a "?" for an unreadable digit, or only the anonymised last four — is plain text, spec 16) with the owner's name in brackets after it, the address if there is one, when the answer came in
    and when the disc itself was registered in the system ("Kiekko kirjattu",
    omitted when the disc has no registration date). "Merkitse käsitellyksi" (mark as handled) asks for
@@ -219,6 +221,18 @@ only called from inside those two.
   non-empty value passes.
 - The signed-in inbox is the only place that reads a full phone number or an
   address. The menu count is a `head: true` count — it reads neither.
+- **The course line is for finding the disc on the shelf.** The Puskasoturit
+  (club 1) admin asked for it because knowing which course a disc was found on
+  makes it faster to find among the discs they keep. The line is shown only
+  when `getDiscCourseNames()` in `app/config/courses.ts` returns courses for
+  this deployment's club — the same test the disc list's "Rata" column and the
+  "Kaikki kiekot" (all discs) search (spec 17) use, so those pages agree on
+  which club files discs under a course. Today that is Puskasoturit alone;
+  Talin Tallaajat collects from one course and records none. Note that
+  `getDiscCourseNames()` returns nothing for a club with only _one_ configured
+  course, so were Puskasoturit ever to drop to a single course, the line would
+  disappear along with the disc list's column. The value is the short name
+  stored in `discs.course` ("Oittaa", "Äijänpelto"), not the long display name.
 
 ## Edge cases & known gaps
 
@@ -261,6 +275,10 @@ only called from inside those two.
   unhandled rows are ever queried.
 - A row whose `choice` is outside the enum is dropped from the list rather than
   rendered as a blank card.
+- A disc saved without a course has no "Rata" line at all, rather than one
+  saying the course is unknown. The admin then has every shelf to search; the
+  course can be filled in from the disc list's course form (spec 03) or the
+  edit page (spec 14), and the card shows it on the next load.
 
 ## Open questions
 
