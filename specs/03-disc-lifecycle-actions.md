@@ -102,11 +102,13 @@ Course is not a state; `setDiscCourse` can run in any state.
    has no method to preselect; picking one there is how the admin says it goes back to
    its owner after all. Offered on both clubs.
 6. When an admin opens `/retrieval`, "Noutolista" lists the pending errands newest first
-   as phone-sized cards: colour + name, what is to be done with it, an `sms:` link (tapping the number
+   as phone-sized cards: colour + name, the course the disc was found on ("Rata: Oittaa"
+   (course: Oittaa) — only for a club that files discs under a course, see "Rules &
+   constraints"), what is to be done with it, an `sms:` link (tapping the number
    opens a message to the owner, not a call; a number that cannot be texted — a "?" for an unreadable digit, or only the anonymised last four — is plain text, spec 16) followed by the owner's name in brackets, and both dates together on the bottom row —
    "Pyydetty" (requested) then "Kirjattu" (entered), as on the answers page.
    "Merkitse noudetuksi" (mark as fetched), behind a confirm, closes the row. Both kinds
-   of errand are one list in one order: the second line reads "Postitus" / "Nouto
+   of errand are one list in one order: the errand line reads "Postitus" / "Nouto
    (minulta)" for a disc going back to its owner and "Myyntiin tai lahjoitukseen" for one
    the club is keeping, and "Noutotapa epäselvä – tarkista viestit" for a row whose method
    the app cannot read. The card is the same otherwise, phone number included — the owner of
@@ -293,6 +295,16 @@ All five JSON routes are resource routes (no component) delegating to a
   of discs no longer on the list, so a ticked disc that leaves it — fetched by this mark,
   or by another admin's — leaves the selection, and does not come back ticked if it is put
   on the list again.
+- **The course line on `/retrieval` is for finding the disc on the shelf**, as on the
+  answers page (spec 05): a club that keeps its discs by course finds one faster when the
+  card says which. It is shown only when `getDiscCourseNames()` in `app/config/courses.ts`
+  returns courses for this deployment's club — the same test the disc list's "Rata"
+  column, the "Kaikki kiekot" (all discs) search (spec 17) and the answers page use, so
+  every page agrees on which club files discs under a course. Today that is Puskasoturit
+  alone; Talin Tallaajat collects from one course and records none. The loader
+  (`loadRetrievalList.server.ts`) decides it and passes `showCourse`; the value is the
+  short name stored in `discs.course` ("Oittaa", "Äijänpelto"), read inside the existing
+  club-scoped `discs!inner` join.
 - `updateDisc` distinguishes `not-found` (404) from `not-permitted` (403) by re-selecting
   the row: RLS refuses an UPDATE by filtering, not by raising. `markRefusal` maps both.
 - `queryPendingRetrievals.server.ts` is the single filter chain behind the page, the menu
@@ -405,6 +417,13 @@ All five JSON routes are resource routes (no component) delegating to a
   with it.
 - The confirm says how many, not which — the ticked cards are on screen behind it, as in
   spec 04.
+- A disc saved without a course has no "Rata" line on `/retrieval` at all, rather than one
+  saying the course is unknown; the admin then has every shelf to search. The course can
+  be filled in from the course form (item 4) while the disc is still on the disc list, or
+  from its edit page (spec 14); a released disc is no longer on the disc list, so its edit
+  page is reached through the "Kaikki kiekot" search. `getDiscCourseNames()` also returns nothing
+  for a club with only _one_ configured course, so were Puskasoturit ever to drop to a
+  single course, the line would disappear along with the disc list's column.
 - `toRetrievalErrand` gives an out-of-range smallint **its own reading**, `unclear`, and the
   card says "Noutotapa epäselvä – tarkista viestit". It used to be read as `kept-by-club`,
   the same as a null, which had a corrupt row calmly asserting that a disc its owner had
