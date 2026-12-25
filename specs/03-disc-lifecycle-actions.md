@@ -64,7 +64,7 @@ Transitions:
      |            |
                   |        +-- change method (updates the same open row)
                   |        |
-                  |        +-- "Merkitse noudetuksi" --> retrieved_at set, row closes
+                  |        +-- "Merkitse käsitellyksi" --> retrieved_at set, row closes
                   |
                   +-- a later request inserts a NEW row (history keeps both)
 
@@ -107,7 +107,11 @@ Course is not a state; `setDiscCourse` can run in any state.
    constraints"), what is to be done with it, an `sms:` link (tapping the number
    opens a message to the owner, not a call; a number that cannot be texted — a "?" for an unreadable digit, or only the anonymised last four — is plain text, spec 16) followed by the owner's name in brackets, and both dates together on the bottom row —
    "Pyydetty" (requested) then "Kirjattu" (entered), as on the answers page.
-   "Merkitse noudetuksi" (mark as fetched), behind a confirm, closes the row. Both kinds
+   "Merkitse käsitellyksi" (mark as handled), behind a confirm, closes the row: it records
+   that the disc has been fetched. The button read "Merkitse noudetuksi" (mark as fetched)
+   until 2026-12-25; the reason for the rename was not recorded, and what the button does
+   did not change. It now has the same words as the answers page's button (spec 05),
+   though the two do different things — see "Edge cases & known gaps". Both kinds
    of errand are one list in one order: the errand line reads "Postitus" / "Nouto
    (minulta)" for a disc going back to its owner and "Myyntiin tai lahjoitukseen" for one
    the club is keeping, and "Noutotapa epäselvä – tarkista viestit" for a row whose method
@@ -123,23 +127,24 @@ Course is not a state; `setDiscCourse` can run in any state.
    carries a checkbox whose label is the disc's colour and name, so tapping the name ticks
    it — the box alone is a small target on a phone. Ticking one brings up a bar pinned to
    the bottom of the screen: "N kiekkoa valittu" (N discs selected; "1 kiekko valittu" for
-   one), "Merkitse valitut noudetuksi" (mark the selected as fetched) and "Tyhjennä
+   one), "Merkitse valitut käsitellyiksi" (mark the selected as handled) and "Tyhjennä
    valinta" (clear selection). The bar is at the bottom rather than above the list
    because the ticking is done scrolling down it, and a bar at the top would be off-screen
    by the time the last disc is ticked. One confirm covers the set — "Merkitäänkö 5
-   kiekkoa noudetuksi?" (mark 5 discs as fetched?) — and the bar's button reads
+   kiekkoa käsitellyiksi?" (mark 5 discs as handled?; "Merkitäänkö 1 kiekko käsitellyksi?"
+   for one) — and the bar's button reads
    "Käsitellään..." (working) from its own post until the list has reloaded; a card's own
    button pressed meanwhile does not set it off. The fetched cards leave the list then,
    and the ticks and the bar leave with them.
    Any number of ticked discs can be marked at once, up to a bound of 100 — the list held
    about 60 when this was built. Past it the button is disabled and says why, "Kerralla voi
-   merkitä noudetuksi enintään 100 kiekkoa – valitse pienempi joukko." (at most 100 discs
+   merkitä käsitellyiksi enintään 100 kiekkoa – valitse pienempi joukko." (at most 100 discs
    can be marked at a time — choose a smaller set). The disc list's batch actions stop at
    20 (spec 04), and this page deliberately does not: those 20 bound what a mis-click on a
    selection can cost, and here every disc is ticked by hand, so a slip marks one disc.
    There is no "select all", for the reason the disc list has none: the mark cannot be
    undone from the page, and one tap that arms the whole list is the mis-tap worth
-   designing out. Each card keeps its own "Merkitse noudetuksi" for a single disc.
+   designing out. Each card keeps its own "Merkitse käsitellyksi" for a single disc.
 8. When the retrieval list has pending rows, the admin menu item shows the count
    (`loadRetrievalCount.server.ts`); it is absent only when nobody is signed in.
 9. When a disc's owner answers on the sms link, the disc appears on the retrieval list by
@@ -160,8 +165,8 @@ Course is not a state; `setDiscCourse` can run in any state.
     reads.
 11. The intro paragraph on `/retrieval` names no place: "Kiekot, joita ei ole vielä haettu:
     omistajien pyytämät sekä myyntiin tai lahjoitukseen menevät. Merkitse kiekko
-    noudetuksi, kun se on sinulla…" (discs not yet fetched — the ones owners have asked
-    for and the ones going to sale or donation; mark one as fetched when you have it). On
+    käsitellyksi, kun se on sinulla…" (discs not yet fetched — the ones owners have asked
+    for and the ones going to sale or donation; mark one as handled when you have it). On
     Puskasoturit the disc is on the admin's own shelf, and a wording per club would be a
     second place recording where a club keeps its discs.
 
@@ -276,7 +281,7 @@ All five JSON routes are resource routes (no component) delegating to a
   and every `disc_retrievals` write resolves `external_id → id` through
   `queryDiscIdsByExternalIds.server.ts`, which carries the club filter. One disc is a set
   of one.
-- **"Merkitse noudetuksi" is one path for one disc or many.** A card's own button and
+- **"Merkitse käsitellyksi" is one path for one disc or many.** A card's own button and
   the bar post the same form field, `externalId`, to the page's own action
   (`handleRetrievedRequest`) — once for a card, once per ticked disc for the bar. The
   post is read by `parseRetrievedIds`, which deduplicates the ids and then refuses with a
@@ -407,8 +412,12 @@ All five JSON routes are resource routes (no component) delegating to a
   `retrieved_at IS NULL` for ever; it merely stops being _pending_ because the disc is no
   longer listed. Retrieval-duration statistics computed later would see these as open.
 - `queryCompleteRetrievals` touches only open rows and says nothing about a disc that had
-  none, so a double tap on "Merkitse noudetuksi", or a disc marked from two tabs, is not an
+  none, so a double tap on "Merkitse käsitellyksi", or a disc marked from two tabs, is not an
   error.
+- "Merkitse käsitellyksi" is the label of two different buttons. Here it closes the disc's
+  open `disc_retrievals` row; on the answers page (spec 05) it closes the owner's answer
+  and empties its address. Neither closes the other, so an admin who handles a disc on one
+  page still finds it waiting on the other.
 - `handleRetrievedRequest` returns `null` whatever it closed. An id from another club
   drops out in `queryDiscIdsByExternalIds` and nothing reports it; the page cannot post
   one, since its list is this club's, so only a hand-made request would go unanswered.
