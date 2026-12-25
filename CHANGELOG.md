@@ -55,6 +55,7 @@ Entries cover the whole project, from the first commit on 2023-07-20. Sections u
 - A message written for several selected discs at once names the course the disc was found on. It had been left blank there — "on löytynyt radalta" — while the same template filled the course in correctly when the message was opened for a single disc.
 - The disc-entry parser knows Discmania's Q-Line. The word used to be unrecognised, and an unrecognised capitalised word is read as part of the owner's name — so a Q-Line disc was saved with an empty plastic and an owner called "Q-Line Matti K.".
 - Entering a disc on the add-discs page no longer puts the "Rata" radios back on "Ei radan tietoa". The chosen course went on being applied to each new row while the radios said otherwise, and picking "Ei radan tietoa" back did nothing, because the radios already showed it — the only way out was to select some other course first.
+- The disc list's batch actions put what the discs become in the plural for any count but one, in both the confirmation and the report afterwards — "Merkitäänkö 12 kiekkoa myytäviksi?" rather than "…myytäväksi?" — and a report of a single disc left out speaks of it in the singular.
 
 ## 2026-09 — Getting a disc back to its owner
 
