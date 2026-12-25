@@ -65,10 +65,11 @@ export async function editDiscFromForm(request: Request, externalId: string | un
 
   // The same second write the disc list's disposal action makes: a released
   // disc is off the public list but still on the shelf, so somebody has to
-  // fetch it. Made on every save that leaves the box ticked rather than only
-  // when it has just been ticked, because a disc already on the list keeps its
-  // one open row.
-  if (result.values.canBeSoldOrDonated) {
+  // fetch it. Only when the box has just been ticked: a disc released earlier
+  // has had its errand already, and once that errand is closed — fetched on the
+  // retrieval page, or released in hand from the disc list — writing it again
+  // would open a new row and put a disc already in hand back on the list.
+  if (result.values.canBeSoldOrDonated && !stored.canBeSoldOrDonated) {
     const errandFailure = await requestDisposalErrand(supabase, externalId);
 
     if (errandFailure) {

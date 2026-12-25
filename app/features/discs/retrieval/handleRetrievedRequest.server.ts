@@ -1,12 +1,13 @@
 import { redirect } from 'react-router';
 
-import { isExternalId } from '~/lib/api/validate';
-import { queryCompleteRetrieval } from './queryCompleteRetrieval.server';
+import { parseRetrievedIds } from './parseRetrievedIds';
+import { queryCompleteRetrievals } from './queryCompleteRetrievals.server';
 import { createSupabaseServerClient } from '~/models/utils';
 import { isUserLoggedIn } from '~/models/utils';
 
 /**
- * Takes one disc off the retrieval list, from the form on the page itself.
+ * Takes discs off the retrieval list, from the forms on the page itself: one
+ * disc from a card's own button, or every ticked one from the bar.
  *
  * A form post rather than a fetch to a resource route: the page has nothing to
  * do afterwards but show the shorter list, and a post to the page's own action
@@ -17,13 +18,13 @@ export async function handleRetrievedRequest(request: Request, formData: FormDat
     return redirect('/sign-in');
   }
 
-  const externalId = formData.get('externalId');
+  const parsed = parseRetrievedIds(formData);
 
-  if (!isExternalId(externalId)) {
-    return new Response('Virheellinen kiekon tunniste.', { status: 422 });
+  if ('error' in parsed) {
+    return new Response(parsed.error, { status: 422 });
   }
 
-  await queryCompleteRetrieval(createSupabaseServerClient(request), externalId);
+  await queryCompleteRetrievals(createSupabaseServerClient(request), { externalIds: parsed.externalIds });
 
   // A disc that is no longer on the list is not worth an error page: it is off
   // it either way, which is what the admin asked for.

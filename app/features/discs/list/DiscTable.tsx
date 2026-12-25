@@ -23,7 +23,7 @@ import { markForRetrieval } from '~/features/discs/retrieval/markForRetrieval';
 import RetrievalMethodForm from '~/features/discs/retrieval/RetrievalMethodForm';
 import { retrievalErrandMethod, type StoredErrand } from '~/features/discs/retrieval/retrievalErrand';
 import { markAsReturned } from '~/features/discs/return/markAsReturned';
-import { disposalMethodOptions, returnMethodOptions } from '~/discMethods';
+import { disposalMethodOptions, returnMethodOptions, type DisposalMethodValue } from '~/discMethods';
 import { editDiscPath } from '~/features/discs/edit/returnTo';
 import CourseForm from '~/features/discs/list/CourseForm';
 import DateAndMethodForm from '~/features/discs/list/DateAndMethodForm';
@@ -201,6 +201,28 @@ type MarkFormProps = {
  */
 function MarkForm({ row, externalId, kind, onDone, onCancel }: MarkFormProps): JSX.Element {
   if (kind === 'disposal') {
+    // The two saves differ only in whether the disc still has to be fetched:
+    // "Merkitse" puts it on the retrieval list, the other is for a disc the
+    // admin already has in hand, so it is not fetched a second time.
+    const release =
+      (alreadyInHand: boolean) =>
+      async (date: string, method: DisposalMethodValue | null): Promise<string | null> => {
+        const result = await markForDisposal({
+          externalId,
+          canBeSoldOrDonatedDate: date,
+          canBeSoldOrDonatedMethod: method,
+          alreadyInHand,
+        });
+
+        if (result.status === 'error') {
+          return result.message;
+        }
+
+        onDone();
+
+        return null;
+      };
+
     return (
       <DateAndMethodForm
         title="Merkitse myytäväksi tai lahjoitettavaksi"
@@ -211,21 +233,8 @@ function MarkForm({ row, externalId, kind, onDone, onCancel }: MarkFormProps): J
         options={disposalMethodOptions}
         submitLabel="Merkitse"
         onCancel={onCancel}
-        onSubmit={async (date, method) => {
-          const result = await markForDisposal({
-            externalId,
-            canBeSoldOrDonatedDate: date,
-            canBeSoldOrDonatedMethod: method,
-          });
-
-          if (result.status === 'error') {
-            return result.message;
-          }
-
-          onDone();
-
-          return null;
-        }}
+        onSubmit={release(false)}
+        alternateSubmit={{ label: 'Merkitse, ei noutolistalle', onSubmit: release(true) }}
       />
     );
   }

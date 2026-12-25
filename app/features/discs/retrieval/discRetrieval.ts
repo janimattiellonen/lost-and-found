@@ -19,6 +19,8 @@ export type RetrievalListDisc = {
   externalId: string;
   discName: string;
   discColour: string;
+  /** The course the disc was found on (`discs.course`); null when none was recorded. */
+  discCourse: string | null;
   /** ISO date (y-MM-dd) the club took the disc in. */
   addedAt: string | null;
   ownerName: string | null;
@@ -34,6 +36,3 @@ export type RetrievalListDisc = {
   /** ISO timestamp of the request. */
   requestedAt: string;
 };
-
-/** What came of a write: the disc this club has no row for cannot be marked. */
-export type RetrievalOutcome = 'done' | 'not-found';

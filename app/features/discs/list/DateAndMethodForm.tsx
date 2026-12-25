@@ -24,6 +24,8 @@ type DateAndMethodFormProps<V extends number> = {
   submitLabel: string;
   /** Resolves to null on success, or to a message to show in the form. */
   onSubmit: (date: string, method: V | null) => Promise<string | null>;
+  /** A second save button for the same date and method, resolving like `onSubmit`. */
+  alternateSubmit?: { label: string; onSubmit: (date: string, method: V | null) => Promise<string | null> };
   onCancel: () => void;
 };
 
@@ -43,6 +45,7 @@ export default function DateAndMethodForm<V extends number>({
   options,
   submitLabel,
   onSubmit,
+  alternateSubmit,
   onCancel,
 }: DateAndMethodFormProps<V>): JSX.Element {
   const [date, setDate] = useState(() => format(new Date(), 'y-MM-dd'));
@@ -57,6 +60,12 @@ export default function DateAndMethodForm<V extends number>({
       }
       submitLabel={submitLabel}
       onSubmit={() => onSubmit(date, method)}
+      alternateSubmit={
+        alternateSubmit && {
+          label: alternateSubmit.label,
+          onSubmit: () => alternateSubmit.onSubmit(date, method),
+        }
+      }
       onCancel={onCancel}
     >
       <div>

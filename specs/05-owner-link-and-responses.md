@@ -261,8 +261,10 @@ only called from inside those two.
   who answers "post it", then answers again "I'll collect it from the koppi",
   leaves two answers in the inbox and one open retrieval row that the second
   answer does not remove — a row is only ever created or updated, never
-  withdrawn. The admin closes it with "Merkitse noudetuksi" (mark as fetched) or
-  leaves it; there is no "this was a mistake" action anywhere in the feature.
+  withdrawn. The admin closes it from the retrieval list (spec 03) or leaves it;
+  there is no "this was a mistake" action anywhere in the feature. That list's
+  button is also labelled "Merkitse käsitellyksi", but it closes the retrieval
+  row, not the answer — handling one does not handle the other.
 - `disc_is_in_storage()` is false as soon as _any_ retrieval row has a
   `retrieved_at`, and nothing records a disc going back. A disc fetched, not
   collected and returned to the koppi reads as out of it for good.

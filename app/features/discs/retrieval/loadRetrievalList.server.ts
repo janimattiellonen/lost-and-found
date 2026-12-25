@@ -1,5 +1,7 @@
 import { redirect } from 'react-router';
 
+import { currentClubId } from '~/config/clubs';
+import { getDiscCourseNames } from '~/config/courses';
 import { queryRetrievalList } from './queryRetrievalList.server';
 import { createSupabaseServerClient, isUserLoggedIn } from '~/models/utils';
 
@@ -15,5 +17,10 @@ export async function loadRetrievalList(request: Request) {
     throw redirect('/sign-in');
   }
 
-  return { discs: await queryRetrievalList(createSupabaseServerClient(request)) };
+  return {
+    discs: await queryRetrievalList(createSupabaseServerClient(request)),
+    // Whether this club files discs under a course, and so whether a card says
+    // which shelf to look on.
+    showCourse: getDiscCourseNames(currentClubId()).length > 0,
+  };
 }

@@ -166,12 +166,16 @@ or a rejected save without being carried in a hidden field.
 - **A tick needs a date.** Ticking either box without a date is refused. Unticking
   clears that box's date and method in the same write, so a cleared disc carries
   no leftover "returned on" date.
-- **A released disc goes on the retrieval list.** A save that leaves
-  `can_be_sold_or_donated` ticked calls `queryRequestDisposalRetrievals`, which
-  is what the list's disposal action does. It is called on every such save
-  rather than only when the box has just been ticked, because a disc already on
-  the list keeps its one open row — so the form needs no read of what the disc
-  looked like before. The two writes are not one transaction: when the errand
+- **A newly released disc goes on the retrieval list.** A save that ticks
+  `can_be_sold_or_donated` on a disc that was not ticked before (the action reads
+  the disc first, so it knows) calls `queryRequestDisposalRetrievals`, which is
+  what the list's disposal action does. Only then: a disc released earlier has
+  had its errand already, and once that errand is closed — fetched on the
+  retrieval page, or released in hand with "Merkitse, ei noutolistalle" (mark,
+  not onto the retrieval list; spec 03) — writing it again would open a new row
+  and put a disc already in hand back on the list. Until 2026-12-25 every save
+  that left the box ticked wrote it, so fixing a phone number on a fetched disc
+  sent it back to the retrieval list. The two writes are not one transaction: when the errand
   fails the disc is still saved, and the message says so rather than reporting
   a failed save.
 - **The phone number is format-checked** by `normalisePhoneNumber`

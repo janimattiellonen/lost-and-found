@@ -6,7 +6,7 @@ import type { RetrievalListDisc } from './discRetrieval';
 
 /** What the page shows of the disc behind a request. */
 const LIST_COLUMNS =
-  'requested_at, retrieval_method, discs!inner(external_id, disc_name, disc_colour, owner_name, owner_phone_number, added_at, can_be_sold_or_donated)';
+  'requested_at, retrieval_method, discs!inner(external_id, disc_name, disc_colour, course, owner_name, owner_phone_number, added_at, can_be_sold_or_donated)';
 
 /**
  * What the select above reads back.
@@ -22,6 +22,7 @@ type Row = {
     external_id: string;
     disc_name: string;
     disc_colour: string;
+    course: string | null;
     owner_name: string | null;
     owner_phone_number: string | null;
     added_at: string | null;
@@ -53,6 +54,7 @@ export async function queryRetrievalList(supabase: SupabaseClient): Promise<Retr
     externalId: row.discs.external_id,
     discName: row.discs.disc_name,
     discColour: row.discs.disc_colour,
+    discCourse: row.discs.course ?? null,
     addedAt: row.discs.added_at ?? null,
     ownerName: row.discs.owner_name ?? null,
     ownerPhoneNumber: row.discs.owner_phone_number ?? null,

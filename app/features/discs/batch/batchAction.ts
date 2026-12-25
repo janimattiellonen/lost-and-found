@@ -63,6 +63,43 @@ function discCount(count: number): string {
   return count === 1 ? '1 kiekko' : `${count} kiekkoa`;
 }
 
+/** The wording of one action, and what it writes. */
+type Copy = {
+  label: string;
+  asks: (count: number) => string;
+  did: (count: number) => string;
+  mark: BatchMark | null;
+};
+
+type MarkCopyInput = {
+  /** What one disc becomes: "1 kiekko myytäväksi". */
+  one: string;
+  /**
+   * What the discs become after any other count, where Finnish wants the plural:
+   * "3 kiekkoa myytäviksi". The label uses it too, since it offers the mark for
+   * a selection.
+   */
+  other: string;
+  mark: BatchMark;
+};
+
+/**
+ * The row of a mark. Its three wordings are one sentence — the label offers it,
+ * the confirm asks it, the report says it was done — so they are built from the
+ * same two words: what the discs become, in the number that agrees with the
+ * count.
+ */
+function markCopy({ one, other, mark }: MarkCopyInput): Copy {
+  const becomes = (count: number): string => (count === 1 ? one : other);
+
+  return {
+    label: `Merkitse ${other}`,
+    asks: (count) => `Merkitäänkö ${discCount(count)} ${becomes(count)}?`,
+    did: (count) => `Merkittiin ${becomes(count)} ${discCount(count)}`,
+    mark,
+  };
+}
+
 /**
  * Everything that varies per action: what it is called where it is offered,
  * what it asks before it runs, what it calls what it did afterwards, and what
@@ -80,38 +117,31 @@ function discCount(count: number): string {
  * behind the dialog, and naming a dozen of them would be read as noise and
  * clicked past.
  */
-const copy: Record<
-  BatchAction,
-  { label: string; asks: (discs: string) => string; did: string; mark: BatchMark | null }
-> = {
-  returnByMail: {
-    label: 'Merkitse palautetuiksi (postitettu)',
-    asks: (discs) => `Merkitäänkö ${discs} palautetuksi (postitettu)?`,
-    did: 'Merkittiin palautetuksi (postitettu)',
+const copy: Record<BatchAction, Copy> = {
+  returnByMail: markCopy({
+    one: 'palautetuksi (postitettu)',
+    other: 'palautetuiksi (postitettu)',
     mark: { columns: 'return', method: ReturnMethod.ByMail },
-  },
-  returnPickedUp: {
-    label: 'Merkitse palautetuiksi (noudettu)',
-    asks: (discs) => `Merkitäänkö ${discs} palautetuksi (noudettu)?`,
-    did: 'Merkittiin palautetuksi (noudettu)',
+  }),
+  returnPickedUp: markCopy({
+    one: 'palautetuksi (noudettu)',
+    other: 'palautetuiksi (noudettu)',
     mark: { columns: 'return', method: ReturnMethod.PickedUp },
-  },
-  sell: {
-    label: 'Merkitse myytäviksi',
-    asks: (discs) => `Merkitäänkö ${discs} myytäväksi?`,
-    did: 'Merkittiin myytäväksi',
+  }),
+  sell: markCopy({
+    one: 'myytäväksi',
+    other: 'myytäviksi',
     mark: { columns: 'disposal', method: DisposalMethod.Sold },
-  },
-  donate: {
-    label: 'Merkitse lahjoitettaviksi',
-    asks: (discs) => `Merkitäänkö ${discs} lahjoitettavaksi?`,
-    did: 'Merkittiin lahjoitettavaksi',
+  }),
+  donate: markCopy({
+    one: 'lahjoitettavaksi',
+    other: 'lahjoitettaviksi',
     mark: { columns: 'disposal', method: DisposalMethod.Donated },
-  },
+  }),
   delete: {
     label: 'Poista',
-    asks: (discs) => `Poistetaanko ${discs}? Poistoa ei voi peruuttaa.`,
-    did: 'Poistettiin',
+    asks: (count) => `Poistetaanko ${discCount(count)}? Poistoa ei voi peruuttaa.`,
+    did: (count) => `Poistettiin ${discCount(count)}`,
     mark: null,
   },
 };
@@ -125,7 +155,7 @@ export function batchActionLabel(action: BatchAction): string {
 
 /** What the browser asks before the action runs. */
 export function confirmBatchAction(action: BatchAction, count: number): string {
-  return copy[action].asks(discCount(count));
+  return copy[action].asks(count);
 }
 
 /**
@@ -136,10 +166,16 @@ export function confirmBatchAction(action: BatchAction, count: number): string {
  * handled when ten were.
  */
 export function batchActionOutcome(action: BatchAction, affected: number, requested: number): string {
-  const done = `${copy[action].did} ${discCount(affected)}.`;
+  const done = `${copy[action].did(affected)}.`;
 
   if (affected < requested) {
-    return `${done} ${discCount(requested - affected)} jäi käsittelemättä – kiekkoja ei löytynyt tai niitä ei voitu muuttaa.`;
+    const missed = requested - affected;
+    const why =
+      missed === 1
+        ? 'kiekkoa ei löytynyt tai sitä ei voitu muuttaa'
+        : 'kiekkoja ei löytynyt tai niitä ei voitu muuttaa';
+
+    return `${done} ${discCount(missed)} jäi käsittelemättä – ${why}.`;
   }
 
   return done;

@@ -50,7 +50,8 @@ Transitions:
                     |
    Listed ----------+-- mark disposal ---> Released  (one-way here; the edit
                     |                        form in spec 14 unticks it)
-                    |                        and onto the retrieval list
+                    |                        and onto the retrieval list, unless
+                    |                        "Merkitse, ei noutolistalle"
      |  ^           |
      |  |           +-- delete ----------> gone
      |  |
@@ -64,7 +65,7 @@ Transitions:
      |            |
                   |        +-- change method (updates the same open row)
                   |        |
-                  |        +-- "Merkitse noudetuksi" --> retrieved_at set, row closes
+                  |        +-- "Merkitse käsitellyksi" --> retrieved_at set, row closes
                   |
                   +-- a later request inserts a NEW row (history keeps both)
 
@@ -72,13 +73,18 @@ Transitions:
                                          was none (an existing request is
                                          left as it is)
 
+   Listed/Released --- "Merkitse, ei noutolistalle" ---> no new row; an open
+                                         row with no method is closed, an
+                                         open request is left as it is
+
    Listed/Released --- the owner answers "keep it" ---> an open row with no
                                          method (the owner's newer word
                                          replaces any method on the row)
 
    Marking a listed disc returned or archived silently drops any open retrieval
    row off the list (it is filtered out, never closed). Releasing it for sale or
-   donation does the opposite: it puts one there.
+   donation does the opposite: it puts one there — except "Merkitse, ei
+   noutolistalle", which closes a kept-by-club row instead.
 ```
 
 Course is not a state; `setDiscCourse` can run in any state.
@@ -90,7 +96,12 @@ Course is not a state; `setDiscCourse` can run in any state.
    radios "Postitettu"/"Noudettu"; submitting sets the three return columns.
 2. When an admin clicks the sale icon, "Merkitse myytäväksi tai lahjoitettavaksi"
    (mark for sale or donation) opens with the same shape and radios
-   "Myydään"/"Lahjoitetaan".
+   "Myydään"/"Lahjoitetaan", and two save buttons. "Merkitse" (mark) releases the disc and
+   puts it on the retrieval list (item 10). "Merkitse, ei noutolistalle" (mark, not onto
+   the retrieval list) releases it the same way for a disc the admin already has in hand —
+   taken off the shelf at home, say — so it is not fetched a second time: it puts nothing
+   on the list, and closes an open row the disc already had there unless that row is an
+   owner's request (see "Rules & constraints").
 3. When an admin clicks the delete icon, `window.confirm`
    "Poistetaanko kiekko X (owner)? Poistoa ei voi peruuttaa." precedes a hard delete.
 4. When a club has courses configured, a course icon opens `CourseForm`; "Ei rataa"
@@ -102,11 +113,17 @@ Course is not a state; `setDiscCourse` can run in any state.
    has no method to preselect; picking one there is how the admin says it goes back to
    its owner after all. Offered on both clubs.
 6. When an admin opens `/retrieval`, "Noutolista" lists the pending errands newest first
-   as phone-sized cards: colour + name, what is to be done with it, an `sms:` link (tapping the number
+   as phone-sized cards: colour + name, the course the disc was found on ("Rata: Oittaa"
+   (course: Oittaa) — only for a club that files discs under a course, see "Rules &
+   constraints"), what is to be done with it, an `sms:` link (tapping the number
    opens a message to the owner, not a call; a number that cannot be texted — a "?" for an unreadable digit, or only the anonymised last four — is plain text, spec 16) followed by the owner's name in brackets, and both dates together on the bottom row —
    "Pyydetty" (requested) then "Kirjattu" (entered), as on the answers page.
-   "Merkitse noudetuksi" (mark as fetched), behind a confirm, closes the row. Both kinds
-   of errand are one list in one order: the second line reads "Postitus" / "Nouto
+   "Merkitse käsitellyksi" (mark as handled), behind a confirm, closes the row: it records
+   that the disc has been fetched. The button read "Merkitse noudetuksi" (mark as fetched)
+   until 2026-12-25; the reason for the rename was not recorded, and what the button does
+   did not change. It now has the same words as the answers page's button (spec 05),
+   though the two do different things — see "Edge cases & known gaps". Both kinds
+   of errand are one list in one order: the errand line reads "Postitus" / "Nouto
    (minulta)" for a disc going back to its owner and "Myyntiin tai lahjoitukseen" for one
    the club is keeping, and "Noutotapa epäselvä – tarkista viestit" for a row whose method
    the app cannot read. The card is the same otherwise, phone number included — the owner of
@@ -117,9 +134,31 @@ Course is not a state; `setDiscCourse` can run in any state.
    be read. Both facts are true and they disagree, so the card shows both rather than only
    the newer one — that line is how the admin knows to send a message before the disc
    reaches the bring-and-buy table.
-7. When the retrieval list has pending rows, the admin menu item shows the count
+7. When the admin has several discs in hand, they are marked fetched together. Each card
+   carries a checkbox whose label is the disc's colour and name, so tapping the name ticks
+   it — the box alone is a small target on a phone. Ticking one brings up a bar pinned to
+   the bottom of the screen: "N kiekkoa valittu" (N discs selected; "1 kiekko valittu" for
+   one), "Merkitse valitut käsitellyiksi" (mark the selected as handled) and "Tyhjennä
+   valinta" (clear selection). The bar is at the bottom rather than above the list
+   because the ticking is done scrolling down it, and a bar at the top would be off-screen
+   by the time the last disc is ticked. One confirm covers the set — "Merkitäänkö 5
+   kiekkoa käsitellyiksi?" (mark 5 discs as handled?; "Merkitäänkö 1 kiekko käsitellyksi?"
+   for one) — and the bar's button reads
+   "Käsitellään..." (working) from its own post until the list has reloaded; a card's own
+   button pressed meanwhile does not set it off. The fetched cards leave the list then,
+   and the ticks and the bar leave with them.
+   Any number of ticked discs can be marked at once, up to a bound of 100 — the list held
+   about 60 when this was built. Past it the button is disabled and says why, "Kerralla voi
+   merkitä käsitellyiksi enintään 100 kiekkoa – valitse pienempi joukko." (at most 100 discs
+   can be marked at a time — choose a smaller set). The disc list's batch actions stop at
+   20 (spec 04), and this page deliberately does not: those 20 bound what a mis-click on a
+   selection can cost, and here every disc is ticked by hand, so a slip marks one disc.
+   There is no "select all", for the reason the disc list has none: the mark cannot be
+   undone from the page, and one tap that arms the whole list is the mis-tap worth
+   designing out. Each card keeps its own "Merkitse käsitellyksi" for a single disc.
+8. When the retrieval list has pending rows, the admin menu item shows the count
    (`loadRetrievalCount.server.ts`); it is absent only when nobody is signed in.
-8. When a disc's owner answers on the sms link, the disc appears on the retrieval list by
+9. When a disc's owner answers on the sms link, the disc appears on the retrieval list by
    itself, with no admin step in between: "haluan kiekkoni takaisin" (I want my disc back)
    with either post or collection from the admin makes an errand with that method, and
    giving the disc up makes one with none — the club is keeping it, and it still has to
@@ -127,18 +166,19 @@ Course is not a state; `setDiscCourse` can run in any state.
    creates no row: the disc never comes to the admin, so there is no errand. The answer
    still lands in the "Vastaukset" (answers) inbox either way; the retrieval row is in
    addition to it, not instead of it.
-9. When an admin marks a disc "myytäväksi tai lahjoitettavaksi", the disc leaves the disc
-   list and appears on the retrieval list, whether it was marked one at a time or as part
-   of a batch selection. Nothing is asked of the admin at the point of marking; the errand
-   is written straight after the mark by `queryRequestDisposalRetrievals.server.ts`, which
-   makes the same update-or-insert an admin's "Lisää noutolistalle" makes, over a set of
-   discs instead of one. Only discs marked from 2026-09-10 onwards: the migration backfills
-   nothing, on the grounds that a list opening with every disc ever released is one nobody
-   reads.
-10. The intro paragraph on `/retrieval` names no place: "Kiekot, joita ei ole vielä haettu:
+10. When an admin marks a disc "myytäväksi tai lahjoitettavaksi", the disc leaves the disc
+    list and appears on the retrieval list, whether it was marked one at a time or as part
+    of a batch selection — unless it was marked with "Merkitse, ei noutolistalle"
+    (item 2). Nothing is asked of the admin at the point of marking; the errand
+    is written straight after the mark by `queryRequestDisposalRetrievals.server.ts`, which
+    makes the same update-or-insert an admin's "Lisää noutolistalle" makes, over a set of
+    discs instead of one. Only discs marked from 2026-09-10 onwards: the migration backfills
+    nothing, on the grounds that a list opening with every disc ever released is one nobody
+    reads.
+11. The intro paragraph on `/retrieval` names no place: "Kiekot, joita ei ole vielä haettu:
     omistajien pyytämät sekä myyntiin tai lahjoitukseen menevät. Merkitse kiekko
-    noudetuksi, kun se on sinulla…" (discs not yet fetched — the ones owners have asked
-    for and the ones going to sale or donation; mark one as fetched when you have it). On
+    käsitellyksi, kun se on sinulla…" (discs not yet fetched — the ones owners have asked
+    for and the ones going to sale or donation; mark one as handled when you have it). On
     Puskasoturit the disc is on the admin's own shelf, and a wording per club would be a
     second place recording where a club keeps its discs.
 
@@ -224,15 +264,15 @@ add, never renumber, and extend the CHECK alongside.
 
 ## Routes & entry points
 
-| Route              | Method(s) | Auth      | Purpose                                                                                                                           |
-| ------------------ | --------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `/discs/return`    | POST JSON | admin     | `{externalId, returnedToOwnerDate, returnMethod\|null}` → `{returned:true}`                                                       |
-| `/discs/disposal`  | POST JSON | admin     | `{externalId, canBeSoldOrDonatedDate, canBeSoldOrDonatedMethod\|null}` → `{marked:true}`, and the disc goes on the retrieval list |
-| `/discs/delete`    | POST JSON | admin     | `{externalId}` → `{deleted:true}`                                                                                                 |
-| `/discs/course`    | POST JSON | admin     | `{externalId, course\|null}` → `{marked:true}`                                                                                    |
-| `/discs/retrieval` | POST JSON | admin     | `{externalId, retrievalMethod}` → `{onRetrievalList:true}`                                                                        |
-| `/retrieval`       | GET       | signed in | the "Noutolista" page                                                                                                             |
-| `/retrieval`       | POST form | signed in | `externalId` → closes the open row, revalidates                                                                                   |
+| Route              | Method(s) | Auth      | Purpose                                                                                                                                                                  |
+| ------------------ | --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/discs/return`    | POST JSON | admin     | `{externalId, returnedToOwnerDate, returnMethod\|null}` → `{returned:true}`                                                                                              |
+| `/discs/disposal`  | POST JSON | admin     | `{externalId, canBeSoldOrDonatedDate, canBeSoldOrDonatedMethod\|null, alreadyInHand?}` → `{marked:true}`, and the disc goes on the retrieval list unless `alreadyInHand` |
+| `/discs/delete`    | POST JSON | admin     | `{externalId}` → `{deleted:true}`                                                                                                                                        |
+| `/discs/course`    | POST JSON | admin     | `{externalId, course\|null}` → `{marked:true}`                                                                                                                           |
+| `/discs/retrieval` | POST JSON | admin     | `{externalId, retrievalMethod}` → `{onRetrievalList:true}`                                                                                                               |
+| `/retrieval`       | GET       | signed in | the "Noutolista" page                                                                                                                                                    |
+| `/retrieval`       | POST form | signed in | `externalId`, once per disc (1–100) → closes their open rows, revalidates                                                                                                |
 
 No route of this feature is reachable without a session. The one non-admin entry point
 is the database function `submit_owner_response()`, described in spec 05.
@@ -251,8 +291,37 @@ All five JSON routes are resource routes (no component) delegating to a
   `Tuntematon rata "X".` so it cannot leak into the list page's course filter.
 - Every write is scoped to `APP_CLUB_ID`: the disc updates/deletes add `.eq('club_id', …)`,
   and every `disc_retrievals` write resolves `external_id → id` through
-  `queryDiscIdByExternalId.server.ts` for one disc or `queryDiscIdsByExternalIds.server.ts`
-  for a set, both of which carry the club filter.
+  `queryDiscIdsByExternalIds.server.ts`, which carries the club filter. One disc is a set
+  of one.
+- **"Merkitse käsitellyksi" is one path for one disc or many.** A card's own button and
+  the bar post the same form field, `externalId`, to the page's own action
+  (`handleRetrievedRequest`) — once for a card, once per ticked disc for the bar. The
+  post is read by `parseRetrievedIds`, which deduplicates the ids and then refuses with a
+  422: no id or any value that is not a uuid ("Virheellinen kiekon tunniste." — invalid
+  disc id), and more than `MAX_RETRIEVALS_PER_POST`, 100 ("Yhdellä kertaa voi merkitä
+  enintään 100 kiekkoa." — at most 100 discs at a time). The bound is about the request,
+  not about mistakes: the ids reach the database in the query string of the lookup that
+  resolves them, and a hundred come to under four kilobytes, short of the eight or so at
+  which a server starts refusing the request line. It is enforced twice — the bar disables
+  its button, and the action refuses regardless, since the page is not the only thing that
+  can post. The rows are then closed by `queryCompleteRetrievals.server.ts` in one update
+  over the set: this club's disc ids, open rows only.
+- The bar posts through a fetcher (React Router's way of submitting without a page-wide
+  navigation), so its busy state is its own post and the reload after it, never a card's.
+- The selection is a set of external ids in the page's state. Every reload drops the ids
+  of discs no longer on the list, so a ticked disc that leaves it — fetched by this mark,
+  or by another admin's — leaves the selection, and does not come back ticked if it is put
+  on the list again.
+- **The course line on `/retrieval` is for finding the disc on the shelf**, as on the
+  answers page (spec 05): a club that keeps its discs by course finds one faster when the
+  card says which. It is shown only when `getDiscCourseNames()` in `app/config/courses.ts`
+  returns courses for this deployment's club — the same test the disc list's "Rata"
+  column, the "Kaikki kiekot" (all discs) search (spec 17) and the answers page use, so
+  every page agrees on which club files discs under a course. Today that is Puskasoturit
+  alone; Talin Tallaajat collects from one course and records none. The loader
+  (`loadRetrievalList.server.ts`) decides it and passes `showCourse`; the value is the
+  short name stored in `discs.course` ("Oittaa", "Äijänpelto"), read inside the existing
+  club-scoped `discs!inner` join.
 - `updateDisc` distinguishes `not-found` (404) from `not-permitted` (403) by re-selecting
   the row: RLS refuses an UPDATE by filtering, not by raising. `markRefusal` maps both.
 - `queryPendingRetrievals.server.ts` is the single filter chain behind the page, the menu
@@ -276,14 +345,35 @@ All five JSON routes are resource routes (no component) delegating to a
   calling it a failure would tell the admin his mark went wrong when it did not.
 - **The disposal errand is written next to the mark**, through
   `queryRequestDisposalRetrievals.server.ts` — the write above plus the message for a
-  half-done state — called from `handleDisposalRequest` with one external id and from
-  `handleBatchRequest` with the whole selection. It runs **after** the mark and takes the
+  half-done state — called from `handleDisposalRequest` with one external id (unless
+  `alreadyInHand`, next bullet), from `handleBatchRequest` with the whole selection, and
+  from the edit page when its box has just been ticked (spec 14). It runs **after** the mark and takes the
   ids the mark was asked for rather than the ones it changed; an id from another club drops
   out in the lookup either way.
+- **"Merkitse, ei noutolistalle" records the disc as already in hand.** The form posts the
+  same body with `alreadyInHand: true`, and `handleDisposalRequest` then calls
+  `completeDisposalErrand` instead of `requestDisposalErrand`: no row is written, and the
+  disc's open row is closed (`retrieved_at` set) if it names no handover —
+  `retrieval_method IS NULL`, a disc the club is keeping, whether an earlier mark or the
+  owner's own "keep it" answer put it there. Closing it rather than only skipping the
+  insert matters for that second case: an owner giving a disc up creates the row at once,
+  so a disc the admin then releases in hand would otherwise still be waiting on
+  `/retrieval` to be marked a second time. A row **with** a method — the owner asked for
+  the disc back, or it cannot be read — stays open: the disc is released, so the card
+  shows "Myyntiin tai lahjoitukseen" with the amber "Huom! Omistaja on pyytänyt kiekkoa"
+  line (item 6), which is the reminder to message the owner before the disc goes to the
+  bring-and-buy table. The admin closes that one on `/retrieval` once the owner has been
+  dealt with. The close is `queryCompleteRetrievals` with `onlyKeptByClub`, the same
+  update the retrieval page makes with one more filter. `alreadyInHand` is optional; any
+  value other than `true`, `false` or absent is a 422 ("Virheellinen tieto noutolistasta."
+  — invalid retrieval-list flag).
 - The mark and the errand are **two writes, not one transaction**, so the admin is told
   which half happened: "Kiekko merkittiin, mutta noutolistalle lisääminen epäonnistui."
-  (plural "Kiekot" for a batch). The sentence is composed in one place, by the query that
-  failed, because it knows how many discs it was asked about. A plain failure would read as
+  (plural "Kiekot" for a batch), or for the in-hand mark "Kiekko merkittiin, mutta sen
+  poistaminen noutolistalta epäonnistui." (the disc was marked, but taking it off the
+  retrieval list failed). The first is composed in one place, by the query that failed,
+  because it knows how many discs it was asked about; the second by
+  `completeDisposalErrand`, which only ever handles one disc. A plain failure would read as
   "nothing happened", and the disc is marked — and once it is, it is off the disc list, so the
   storage icon is no longer there to add the errand by hand. The recovery is SQL. The two
   routes carry that sentence differently: the single mark answers 500 with it, since one disc
@@ -354,10 +444,35 @@ All five JSON routes are resource routes (no component) delegating to a
 - The return mark does _not_ close an open retrieval row. The row stays in the table with
   `retrieved_at IS NULL` for ever; it merely stops being _pending_ because the disc is no
   longer listed. Retrieval-duration statistics computed later would see these as open.
-- `queryCompleteRetrieval` reports `done` for a disc with no open request, so a double tap
-  on "Merkitse noudetuksi" is not an error.
-- `handleRetrievedRequest` returns `null` for a disc from another club: the club filter
-  lives in `queryDiscIdByExternalId`, and a `not-found` outcome is discarded.
+- `queryCompleteRetrievals` touches only open rows and says nothing about a disc that had
+  none, so a double tap on "Merkitse käsitellyksi", or a disc marked from two tabs, is not an
+  error.
+- "Merkitse käsitellyksi" is the label of two different buttons. Here it closes the disc's
+  open `disc_retrievals` row; on the answers page (spec 05) it closes the owner's answer
+  and empties its address. Neither closes the other, so an admin who handles a disc on one
+  page still finds it waiting on the other.
+- `handleRetrievedRequest` returns `null` whatever it closed. An id from another club
+  drops out in `queryDiscIdsByExternalIds` and nothing reports it; the page cannot post
+  one, since its list is this club's, so only a hand-made request would go unanswered.
+- Marking several discs reports nothing, as marking one never did: the cards leaving the
+  list is the feedback. A write that throws reaches the error page, and the ticks are lost
+  with it.
+- The confirm says how many, not which — the ticked cards are on screen behind it, as in
+  spec 04.
+- **Only the disc list's row form has "Merkitse, ei noutolistalle".** The batch marks
+  "Merkitse myytäviksi" (mark for sale) and "Merkitse lahjoitettaviksi" (mark for
+  donation) (spec 04) and the edit page's release checkbox (spec 14) always put the disc
+  on the retrieval list; a disc released in hand from either still has to be marked
+  "Merkitse käsitellyksi" on `/retrieval`. Once released, though, a disc stays off the
+  list through later saves on its edit page, which write the errand only when the box
+  has just been ticked.
+- A disc saved without a course has no "Rata" line on `/retrieval` at all, rather than one
+  saying the course is unknown; the admin then has every shelf to search. The course can
+  be filled in from the course form (item 4) while the disc is still on the disc list, or
+  from its edit page (spec 14); a released disc is no longer on the disc list, so its edit
+  page is reached through the "Kaikki kiekot" search. `getDiscCourseNames()` also returns nothing
+  for a club with only _one_ configured course, so were Puskasoturit ever to drop to a
+  single course, the line would disappear along with the disc list's column.
 - `toRetrievalErrand` gives an out-of-range smallint **its own reading**, `unclear`, and the
   card says "Noutotapa epäselvä – tarkista viestit". It used to be read as `kept-by-club`,
   the same as a null, which had a corrupt row calmly asserting that a disc its owner had
