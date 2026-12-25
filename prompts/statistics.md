@@ -38,10 +38,6 @@ I'd like to have another checkbox "Näytä vuosien mukaan", which, if checked, s
 bar below the current bar. The new bar would be split in part, where each part represents a year. 
 Each part would have its year and the amount rendered below itself.
 
-See the attached image:
-
-
-
 
 Create a new branch.
 
