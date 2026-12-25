@@ -1,7 +1,7 @@
 import { isExternalId } from '~/lib/api/validate';
 
 /**
- * The most discs one "Merkitse noudetuksi" post may close.
+ * The most discs one post to the retrieval page's action may close.
  *
  * Not a guard against a mis-tap, unlike the disc list's batch cap: every disc
  * here is ticked by hand, so a slip marks one disc rather than a selection. It
@@ -13,7 +13,8 @@ import { isExternalId } from '~/lib/api/validate';
 export const MAX_RETRIEVALS_PER_POST = 100;
 
 /**
- * The discs a "Merkitse noudetuksi" post names, or why it cannot be applied.
+ * The discs a post to the retrieval page's action names, or why it cannot be
+ * applied.
  *
  * One reading for both senders: a card's own button posts one `externalId`, and
  * the bar posts one per ticked disc. Nothing about a single disc is special, so

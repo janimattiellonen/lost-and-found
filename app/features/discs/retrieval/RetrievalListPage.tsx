@@ -69,7 +69,7 @@ export default function RetrievalListPage({ discs, showCourse }: Props): JSX.Ele
 
       <p className="mb-6 max-w-2xl text-sm text-fg-body">
         Kiekot, joita ei ole vielä haettu: omistajien pyytämät sekä myyntiin tai lahjoitukseen menevät. Merkitse kiekko
-        noudetuksi, kun se on sinulla – kiekon palautus omistajalle merkitään erikseen kiekkolistalla.
+        käsitellyksi, kun se on sinulla – kiekon palautus omistajalle merkitään erikseen kiekkolistalla.
       </p>
 
       {discs.length === 0 && <p className="text-fg-muted">Noutolistalla ei ole kiekkoja.</p>}
@@ -150,14 +150,14 @@ function RetrievalListItem({ disc, showCourse, isSelected, onToggle }: ItemProps
         <Form
           method="post"
           onSubmit={(event) => {
-            if (!window.confirm(`Merkitäänkö kiekko ${disc.discColour} ${disc.discName} noudetuksi?`)) {
+            if (!window.confirm(`Merkitäänkö kiekko ${disc.discColour} ${disc.discName} käsitellyksi?`)) {
               event.preventDefault();
             }
           }}
         >
           <input type="hidden" name="externalId" value={disc.externalId} />
           <Button variant="contained" type="submit">
-            Merkitse noudetuksi
+            Merkitse käsitellyksi
           </Button>
         </Form>
       </div>
@@ -192,7 +192,10 @@ function SelectedRetrievalsBar({ selected, onClear }: BarProps): JSX.Element {
   const fetcher = useFetcher();
   const isBusy = fetcher.state !== 'idle';
   const tooMany = selected.length > MAX_RETRIEVALS_PER_POST;
-  const countLabel = selected.length === 1 ? '1 kiekko' : `${selected.length} kiekkoa`;
+  // Past one, Finnish puts the complement in the plural as well as the noun:
+  // "1 kiekko käsitellyksi", but "5 kiekkoa käsitellyiksi".
+  const [countLabel, handled] =
+    selected.length === 1 ? ['1 kiekko', 'käsitellyksi'] : [`${selected.length} kiekkoa`, 'käsitellyiksi'];
 
   return (
     <div className="sticky bottom-0 flex max-w-2xl flex-wrap items-center gap-4 border-t border-line bg-surface py-4">
@@ -203,7 +206,7 @@ function SelectedRetrievalsBar({ selected, onClear }: BarProps): JSX.Element {
       <fetcher.Form
         method="post"
         onSubmit={(event) => {
-          if (!window.confirm(`Merkitäänkö ${countLabel} noudetuksi?`)) {
+          if (!window.confirm(`Merkitäänkö ${countLabel} ${handled}?`)) {
             event.preventDefault();
           }
         }}
@@ -212,7 +215,7 @@ function SelectedRetrievalsBar({ selected, onClear }: BarProps): JSX.Element {
           <input key={disc.externalId} type="hidden" name="externalId" value={disc.externalId} />
         ))}
         <Button variant="contained" type="submit" disabled={isBusy || tooMany}>
-          {isBusy ? 'Käsitellään...' : 'Merkitse valitut noudetuksi'}
+          {isBusy ? 'Käsitellään...' : 'Merkitse valitut käsitellyiksi'}
         </Button>
       </fetcher.Form>
 
@@ -224,7 +227,7 @@ function SelectedRetrievalsBar({ selected, onClear }: BarProps): JSX.Element {
           ever is, rather than left as a greyed-out button to puzzle over. */}
       {tooMany && (
         <span className="text-sm">
-          Kerralla voi merkitä noudetuksi enintään {MAX_RETRIEVALS_PER_POST} kiekkoa – valitse pienempi joukko.
+          Kerralla voi merkitä käsitellyiksi enintään {MAX_RETRIEVALS_PER_POST} kiekkoa – valitse pienempi joukko.
         </span>
       )}
     </div>

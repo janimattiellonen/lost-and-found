@@ -30,6 +30,6 @@ export async function queryCompleteRetrievals(supabase: SupabaseClient, external
     .is('retrieved_at', null);
 
   if (error) {
-    throw new Error(`Noudetuksi merkintä epäonnistui: ${error.message}`);
+    throw new Error(`Kiekkojen merkitseminen käsitellyiksi epäonnistui: ${error.message}`);
   }
 }

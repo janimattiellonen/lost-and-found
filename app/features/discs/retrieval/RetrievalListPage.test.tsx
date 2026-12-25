@@ -80,8 +80,8 @@ function heldAction() {
   return { held, release };
 }
 
-const markSelected = () => screen.getByRole('button', { name: /^(Merkitse valitut noudetuksi|Käsitellään\.\.\.)$/ });
-const cardButton = (index: number) => screen.getAllByRole('button', { name: 'Merkitse noudetuksi' })[index];
+const markSelected = () => screen.getByRole('button', { name: /^(Merkitse valitut käsitellyiksi|Käsitellään\.\.\.)$/ });
+const cardButton = (index: number) => screen.getAllByRole('button', { name: 'Merkitse käsitellyksi' })[index];
 const isTicked = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).checked;
 
 describe('RetrievalListPage', () => {
@@ -114,7 +114,7 @@ describe('RetrievalListPage', () => {
 
     await screen.findByText('Oranssi Kiekko 1');
     expect(screen.queryByText(/valittu$/)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Merkitse valitut noudetuksi' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Merkitse valitut käsitellyiksi' })).toBeNull();
   });
 
   it('ticks a disc from its name, and counts what is ticked', async () => {
@@ -148,7 +148,7 @@ describe('RetrievalListPage', () => {
     fireEvent.click(screen.getByLabelText('Oranssi Kiekko 3'));
     fireEvent.click(markSelected());
 
-    expect(confirm).toHaveBeenCalledWith('Merkitäänkö 2 kiekkoa noudetuksi?');
+    expect(confirm).toHaveBeenCalledWith('Merkitäänkö 2 kiekkoa käsitellyiksi?');
     await waitFor(() => expect(screen.queryByText('Oranssi Kiekko 1')).toBeNull());
 
     expect(posts).toEqual([[disc(1).externalId, disc(3).externalId]]);
@@ -158,11 +158,13 @@ describe('RetrievalListPage', () => {
   });
 
   it('posts nothing when the confirm is cancelled', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const posts = renderPage([disc(1), disc(2)]);
 
     fireEvent.click(await screen.findByLabelText('Oranssi Kiekko 1'));
     fireEvent.click(markSelected());
+
+    expect(confirm).toHaveBeenCalledWith('Merkitäänkö 1 kiekko käsitellyksi?');
 
     // Long enough for a post that had been sent to have reached the action.
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -188,7 +190,7 @@ describe('RetrievalListPage', () => {
 
     // The card's post is in flight: the bar has nothing to wait for.
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(markSelected().textContent).toBe('Merkitse valitut noudetuksi');
+    expect(markSelected().textContent).toBe('Merkitse valitut käsitellyiksi');
     expect((markSelected() as HTMLButtonElement).disabled).toBe(false);
 
     action.release();
@@ -252,7 +254,7 @@ describe('RetrievalListPage', () => {
     expect((markSelected() as HTMLButtonElement).disabled).toBe(true);
     expect(
       screen.getByText(
-        `Kerralla voi merkitä noudetuksi enintään ${MAX_RETRIEVALS_PER_POST} kiekkoa – valitse pienempi joukko.`,
+        `Kerralla voi merkitä käsitellyiksi enintään ${MAX_RETRIEVALS_PER_POST} kiekkoa – valitse pienempi joukko.`,
       ),
     ).toBeTruthy();
   });
