@@ -26,7 +26,7 @@ Entries cover the whole project, from the first commit on 2023-07-20. Sections u
 - "Valitse uusimmat" above the disc list ticks every disc added on the most recent day that has a phone number, ready to be texted, so discs without a number no longer have to be skipped by hand.
 - "Muokkaa puhelinnumeroa" beside the owner's phone number on the message page opens an editor that saves a corrected number to the disc itself, so a wrong number found halfway through texting a selection is fixed without leaving the owner on screen — replacing the free text field there, whose changes reached only that one message.
 - "Kaikki kiekot", last in the admin menu, searches every disc of the club by phone number or disc name, including the ones already returned, sold, donated or archived, and shows what became of each; a whole phone number also finds a closed disc whose number was cut down to its last four digits, and "Peru" on a disc opened from the results comes back to the same search.
-- At Puskasoturit, each card in the responses view names the course the disc was found on ("Rata: Oittaa"), so the admin knows which shelf to look on.
+- At Puskasoturit, each card in the responses view and on the retrieval list names the course the disc was found on ("Rata: Oittaa"), so the admin knows which shelf to look on.
 - Each disc on the retrieval list has a checkbox, so a bagful brought back from storage is marked fetched in one go with "Merkitse valitut noudetuksi" from a bar along the bottom of the screen.
 
 ### Changed
