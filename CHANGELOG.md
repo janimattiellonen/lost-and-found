@@ -28,6 +28,7 @@ Entries cover the whole project, from the first commit on 2023-07-20. Sections u
 - "Kaikki kiekot", last in the admin menu, searches every disc of the club by phone number or disc name, including the ones already returned, sold, donated or archived, and shows what became of each; a whole phone number also finds a closed disc whose number was cut down to its last four digits, and "Peru" on a disc opened from the results comes back to the same search.
 - At Puskasoturit, each card in the responses view and on the retrieval list names the course the disc was found on ("Rata: Oittaa"), so the admin knows which shelf to look on.
 - Each disc on the retrieval list has a checkbox, so a bagful brought back from storage is marked fetched in one go with "Merkitse valitut käsitellyiksi" from a bar along the bottom of the screen.
+- "Merkitse, ei noutolistalle" beside "Merkitse" in the disc list's sale-or-donation form marks a disc the admin already has in hand without putting it on the retrieval list, and takes a disc the club is keeping off that list if it was already waiting there.
 
 ### Changed
 
@@ -56,6 +57,7 @@ Entries cover the whole project, from the first commit on 2023-07-20. Sections u
 - The disc-entry parser knows Discmania's Q-Line. The word used to be unrecognised, and an unrecognised capitalised word is read as part of the owner's name — so a Q-Line disc was saved with an empty plastic and an owner called "Q-Line Matti K.".
 - Entering a disc on the add-discs page no longer puts the "Rata" radios back on "Ei radan tietoa". The chosen course went on being applied to each new row while the radios said otherwise, and picking "Ei radan tietoa" back did nothing, because the radios already showed it — the only way out was to select some other course first.
 - The disc list's batch actions put what the discs become in the plural for any count but one, in both the confirmation and the report afterwards — "Merkitäänkö 12 kiekkoa myytäviksi?" rather than "…myytäväksi?" — and a report of a single disc left out speaks of it in the singular.
+- Saving a disc on its edit page no longer puts it back on the retrieval list once it has been fetched; only ticking "Myytävissä tai lahjoitettavissa" on a disc that was not ticked before puts it there.
 
 ## 2026-09 — Getting a disc back to its owner
 
