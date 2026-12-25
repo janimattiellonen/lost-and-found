@@ -6,13 +6,14 @@ import { currentClubId } from '~/config/clubs';
  * The numeric ids of the given discs that belong to this club, in no particular
  * order and with no row for an id this club does not have.
  *
- * The plural of queryDiscIdByExternalId, and it exists for the same reason: a
+ * Every write to disc_retrievals goes through here, one disc or a selection: a
  * disc_retrievals row is keyed on discs.id, and the lookup that resolves it is
  * also what scopes the write to APP_CLUB_ID. An id from another club drops out
- * here and gets no errand, even with a valid uuid in hand.
+ * here and gets no errand -- nor has one closed -- even with a valid uuid in
+ * hand.
  *
- * A query of its own rather than a loop over the singular: a batch marks up to
- * MAX_DISCS_PER_WRITE discs, and one round trip beats twenty-five.
+ * Plural, with a single disc passed as a set of one: a batch marks up to
+ * MAX_DISCS_PER_WRITE discs, and one round trip beats twenty.
  */
 export async function queryDiscIdsByExternalIds(supabase: SupabaseClient, externalIds: string[]): Promise<number[]> {
   if (externalIds.length === 0) {

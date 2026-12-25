@@ -1,10 +1,14 @@
-import { Form } from 'react-router';
+import { useState } from 'react';
+import { Form, useFetcher } from 'react-router';
 
+import { MAX_RETRIEVALS_PER_POST } from './parseRetrievedIds';
 import { retrievalErrandLabel, supersededRequestLabel } from './retrievalErrand';
 import type { RetrievalListDisc } from './discRetrieval';
 import { formatDate } from '~/utils';
 import Button from '~/ui/Button';
+import Checkbox from '~/ui/Checkbox';
 import ContactLine from '~/ui/ContactLine';
+import FormControlLabel from '~/ui/FormControlLabel';
 import H2 from '~/ui/H2';
 import Paper from '~/ui/Paper';
 
@@ -27,6 +31,33 @@ type Props = {
  * is the first, and it is the one the owner-facing page reads.
  */
 export default function RetrievalListPage({ discs }: Props): JSX.Element {
+  const [tickedIds, setTickedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [listedDiscs, setListedDiscs] = useState(discs);
+
+  // Every reload brings a new list, and the ids of discs no longer on it are
+  // dropped there and then: a disc marked fetched leaves the selection as it
+  // leaves the list, and one put back on the list later is not still ticked.
+  // Adjusted during render, as React's docs do for state that follows a prop,
+  // rather than in an effect that would first draw a frame with a stale count.
+  if (listedDiscs !== discs) {
+    setListedDiscs(discs);
+    setTickedIds(new Set(discs.filter((disc) => tickedIds.has(disc.externalId)).map((disc) => disc.externalId)));
+  }
+
+  const selectedDiscs = discs.filter((disc) => tickedIds.has(disc.externalId));
+
+  const toggle = (externalId: string): void => {
+    setTickedIds((ids) => {
+      const next = new Set(ids);
+
+      if (!next.delete(externalId)) {
+        next.add(externalId);
+      }
+
+      return next;
+    });
+  };
+
   return (
     <div>
       <H2 className="mt-8 mb-2">Noutolista</H2>
@@ -39,13 +70,28 @@ export default function RetrievalListPage({ discs }: Props): JSX.Element {
       {discs.length === 0 && <p className="text-fg-muted">Noutolistalla ei ole kiekkoja.</p>}
 
       {discs.map((disc) => (
-        <RetrievalListItem key={disc.externalId} disc={disc} />
+        <RetrievalListItem
+          key={disc.externalId}
+          disc={disc}
+          isSelected={tickedIds.has(disc.externalId)}
+          onToggle={() => toggle(disc.externalId)}
+        />
       ))}
+
+      {selectedDiscs.length > 0 && (
+        <SelectedRetrievalsBar selected={selectedDiscs} onClear={() => setTickedIds(new Set())} />
+      )}
     </div>
   );
 }
 
-function RetrievalListItem({ disc }: { disc: RetrievalListDisc }): JSX.Element {
+type ItemProps = {
+  disc: RetrievalListDisc;
+  isSelected: boolean;
+  onToggle: () => void;
+};
+
+function RetrievalListItem({ disc, isSelected, onToggle }: ItemProps): JSX.Element {
   // What is to be done with this one: the method its owner asked for, that the
   // club is keeping it, or that the row cannot be read.
   const errand = retrievalErrandLabel(disc.errand);
@@ -55,9 +101,16 @@ function RetrievalListItem({ disc }: { disc: RetrievalListDisc }): JSX.Element {
     <Paper className="mb-4 max-w-2xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <span className="font-bold">
-            {disc.discColour} {disc.discName}
-          </span>
+          {/* The name is the checkbox's label, so the whole line can be tapped
+              rather than only the box -- this is ticked with a thumb. */}
+          <FormControlLabel
+            control={<Checkbox checked={isSelected} onChange={onToggle} />}
+            label={
+              <span className="font-bold">
+                {disc.discColour} {disc.discName}
+              </span>
+            }
+          />
 
           <span className="text-sm text-fg-body">{errand}</span>
 
@@ -98,5 +151,71 @@ function RetrievalListItem({ disc }: { disc: RetrievalListDisc }): JSX.Element {
         </Form>
       </div>
     </Paper>
+  );
+}
+
+type BarProps = {
+  /** The ticked discs, in the order the list shows them. */
+  selected: RetrievalListDisc[];
+  onClear: () => void;
+};
+
+/**
+ * Marks every ticked disc fetched at once, for the trip that brings back a
+ * bagful.
+ *
+ * Pinned to the bottom of the screen rather than set above the list: the
+ * ticking is done scrolling down the cards, and a bar at the top would be
+ * off-screen by the time the last disc is ticked.
+ *
+ * There is no "select all", for the reason the disc list has none: the mark
+ * cannot be undone from the page, and one tap that arms the whole list is the
+ * mis-tap worth designing out. Ticking by hand is also why there is no small
+ * cap here, as there is on the disc list: a slip marks one disc, not twenty.
+ */
+function SelectedRetrievalsBar({ selected, onClear }: BarProps): JSX.Element {
+  // A fetcher rather than a page-wide navigation, so that the busy state is
+  // this bar's own post and the reload after it -- not a card's button pressed
+  // while discs are ticked. The ticked cards stay on screen until the list
+  // comes back without them, and the bar goes when they do.
+  const fetcher = useFetcher();
+  const isBusy = fetcher.state !== 'idle';
+  const tooMany = selected.length > MAX_RETRIEVALS_PER_POST;
+  const countLabel = selected.length === 1 ? '1 kiekko' : `${selected.length} kiekkoa`;
+
+  return (
+    <div className="sticky bottom-0 flex max-w-2xl flex-wrap items-center gap-4 border-t border-line bg-surface py-4">
+      <span aria-live="polite">{countLabel} valittu</span>
+
+      {/* The same post as a card's own button, once per ticked disc, so there
+          is one path to the action whether it is one disc or forty. */}
+      <fetcher.Form
+        method="post"
+        onSubmit={(event) => {
+          if (!window.confirm(`Merkitäänkö ${countLabel} noudetuksi?`)) {
+            event.preventDefault();
+          }
+        }}
+      >
+        {selected.map((disc) => (
+          <input key={disc.externalId} type="hidden" name="externalId" value={disc.externalId} />
+        ))}
+        <Button variant="contained" type="submit" disabled={isBusy || tooMany}>
+          {isBusy ? 'Käsitellään...' : 'Merkitse valitut noudetuksi'}
+        </Button>
+      </fetcher.Form>
+
+      <Button variant="outlined" type="button" disabled={isBusy} onClick={onClear}>
+        Tyhjennä valinta
+      </Button>
+
+      {/* Out of reach of any list this page has had, but said outright if it
+          ever is, rather than left as a greyed-out button to puzzle over. */}
+      {tooMany && (
+        <span className="text-sm">
+          Kerralla voi merkitä noudetuksi enintään {MAX_RETRIEVALS_PER_POST} kiekkoa – valitse pienempi joukko.
+        </span>
+      )}
+    </div>
   );
 }

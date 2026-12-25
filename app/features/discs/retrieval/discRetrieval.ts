@@ -34,6 +34,3 @@ export type RetrievalListDisc = {
   /** ISO timestamp of the request. */
   requestedAt: string;
 };
-
-/** What came of a write: the disc this club has no row for cannot be marked. */
-export type RetrievalOutcome = 'done' | 'not-found';
