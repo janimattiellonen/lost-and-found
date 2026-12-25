@@ -13,6 +13,7 @@ function disc(index: number): RetrievalListDisc {
     externalId: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
     discName: `Kiekko ${index}`,
     discColour: 'Oranssi',
+    discCourse: 'Oittaa',
     addedAt: '2026-07-04',
     ownerName: 'Ville',
     ownerPhoneNumber: '+358501112222',
@@ -27,20 +28,22 @@ type Route = {
   load: () => RetrievalListDisc[];
   /** What the page's action does with the ids one post carried. */
   act: (externalIds: string[]) => void | Promise<void>;
+  /** Whether the club files discs under a course; off unless a test is about it. */
+  showCourse?: boolean;
 };
 
 /** The page inside a router, behind the given loader and action. */
-function renderRoute({ load, act }: Route): void {
+function renderRoute({ load, act, showCourse = false }: Route): void {
   const Stub = createRoutesStub([
     {
       path: '/retrieval',
-      loader: () => ({ discs: load() }),
+      loader: () => ({ discs: load(), showCourse }),
       action: async ({ request }) => {
         await act((await request.formData()).getAll('externalId').map(String));
 
         return null;
       },
-      Component: () => <RetrievalListPage {...useLoaderData<{ discs: RetrievalListDisc[] }>()} />,
+      Component: () => <RetrievalListPage {...useLoaderData<{ discs: RetrievalListDisc[]; showCourse: boolean }>()} />,
     },
   ]);
 
@@ -84,6 +87,26 @@ const isTicked = (label: string) => (screen.getByLabelText(label) as HTMLInputEl
 describe('RetrievalListPage', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('names the course the disc was found on, for a club that files discs under one', async () => {
+    renderRoute({ load: () => [disc(1)], act: () => {}, showCourse: true });
+
+    expect(await screen.findByText('Rata: Oittaa')).toBeTruthy();
+  });
+
+  it('leaves the course out for a club that records none', async () => {
+    renderRoute({ load: () => [disc(1)], act: () => {}, showCourse: false });
+
+    await screen.findByText('Oranssi Kiekko 1');
+    expect(screen.queryByText(/^Rata:/)).toBeNull();
+  });
+
+  it('leaves the line out for a disc saved without a course', async () => {
+    renderRoute({ load: () => [{ ...disc(1), discCourse: null }], act: () => {}, showCourse: true });
+
+    await screen.findByText('Oranssi Kiekko 1');
+    expect(screen.queryByText(/^Rata:/)).toBeNull();
   });
 
   it('offers nothing to do with a selection until a disc is ticked', async () => {

@@ -16,6 +16,11 @@ import type { JSX } from 'react';
 
 type Props = {
   discs: RetrievalListDisc[];
+  /**
+   * Whether this club files discs under a course. Where it does, the discs sit
+   * on the shelf by course, so the card names the course to search.
+   */
+  showCourse: boolean;
 };
 
 /**
@@ -30,7 +35,7 @@ type Props = {
  * club would be a second place recording which -- `clubs.stores_discs_offsite`
  * is the first, and it is the one the owner-facing page reads.
  */
-export default function RetrievalListPage({ discs }: Props): JSX.Element {
+export default function RetrievalListPage({ discs, showCourse }: Props): JSX.Element {
   const [tickedIds, setTickedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [listedDiscs, setListedDiscs] = useState(discs);
 
@@ -73,6 +78,7 @@ export default function RetrievalListPage({ discs }: Props): JSX.Element {
         <RetrievalListItem
           key={disc.externalId}
           disc={disc}
+          showCourse={showCourse}
           isSelected={tickedIds.has(disc.externalId)}
           onToggle={() => toggle(disc.externalId)}
         />
@@ -87,11 +93,12 @@ export default function RetrievalListPage({ discs }: Props): JSX.Element {
 
 type ItemProps = {
   disc: RetrievalListDisc;
+  showCourse: boolean;
   isSelected: boolean;
   onToggle: () => void;
 };
 
-function RetrievalListItem({ disc, isSelected, onToggle }: ItemProps): JSX.Element {
+function RetrievalListItem({ disc, showCourse, isSelected, onToggle }: ItemProps): JSX.Element {
   // What is to be done with this one: the method its owner asked for, that the
   // club is keeping it, or that the row cannot be read.
   const errand = retrievalErrandLabel(disc.errand);
@@ -111,6 +118,10 @@ function RetrievalListItem({ disc, isSelected, onToggle }: ItemProps): JSX.Eleme
               </span>
             }
           />
+
+          {/* Which shelf to look on, as on the answers page. Absent for a disc
+              saved without a course. */}
+          {showCourse && disc.discCourse && <span className="text-sm">Rata: {disc.discCourse}</span>}
 
           <span className="text-sm text-fg-body">{errand}</span>
 
