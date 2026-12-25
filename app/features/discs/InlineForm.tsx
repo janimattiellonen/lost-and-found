@@ -15,13 +15,21 @@ type InlineFormProps = {
   canSubmit?: boolean;
   /** Resolves to null on success, or to the message to show under the form. */
   onSubmit: () => Promise<string | null>;
+  /**
+   * A second way to save the same fields, as its own button beside the first —
+   * the same mark with a different consequence. Resolves like `onSubmit`.
+   */
+  alternateSubmit?: Save;
   onCancel: () => void;
 };
 
+/** One save button: what it says, and what pressing it runs. */
+type Save = { label: string; onSubmit: () => Promise<string | null> };
+
 /**
  * The shell of a small form that opens inside the dark disc table: a title
- * line, the caller's fields, a save and a cancel button, and the failure
- * message underneath.
+ * line, the caller's fields, a save and a cancel button — and a second save
+ * button when the caller has one — and the failure message underneath.
  *
  * It owns the saving state and the error, because a caller that had to own
  * them would own the same six lines every time — the save button's label, its
@@ -37,10 +45,19 @@ export default function InlineForm({
   submitLabel,
   canSubmit = true,
   onSubmit,
+  alternateSubmit,
   onCancel,
 }: InlineFormProps): JSX.Element {
-  const [isSaving, setIsSaving] = useState(false);
+  // In the order they sit, the ordinary save first: a submit that names no
+  // button -- Enter in a field -- is the ordinary one.
+  const saves: Save[] = alternateSubmit
+    ? [{ label: submitLabel, onSubmit }, alternateSubmit]
+    : [{ label: submitLabel, onSubmit }];
+
+  // The index of the save in progress, or null when none is.
+  const [saving, setSaving] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isSaving = saving !== null;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -49,16 +66,22 @@ export default function InlineForm({
       return;
     }
 
-    setIsSaving(true);
+    // Every save is a real submit button, so the browser checks the fields (a
+    // required date) before any of them runs, and the event names the one that
+    // was pressed.
+    const pressed = Number((event.nativeEvent as SubmitEvent).submitter?.dataset.save ?? 0);
+    const index = saves[pressed] ? pressed : 0;
+
+    setSaving(index);
     setError(null);
 
     // `finally`, because `onSubmit` is a caller's function and may throw: an
     // invariant it checks, a network layer that rejects. Without this the form
     // would sit saying it is saving for ever, with no way back to the button.
     try {
-      setError(await onSubmit());
+      setError(await saves[index].onSubmit());
     } finally {
-      setIsSaving(false);
+      setSaving(null);
     }
   };
 
@@ -72,9 +95,17 @@ export default function InlineForm({
       {children}
 
       <div {...stylex.props(styles.actions)}>
-        <button type="submit" disabled={isSaving || !canSubmit} {...stylex.props(styles.saveButton)}>
-          {isSaving ? 'Tallennetaan...' : submitLabel}
-        </button>
+        {saves.map((save, index) => (
+          <button
+            key={save.label}
+            type="submit"
+            data-save={index}
+            disabled={isSaving || !canSubmit}
+            {...stylex.props(styles.saveButton)}
+          >
+            {saving === index ? 'Tallennetaan...' : save.label}
+          </button>
+        ))}
 
         <button type="button" onClick={onCancel} {...stylex.props(styles.cancelButton)}>
           Peruuta

@@ -24,7 +24,7 @@ export async function handleRetrievedRequest(request: Request, formData: FormDat
     return new Response(parsed.error, { status: 422 });
   }
 
-  await queryCompleteRetrievals(createSupabaseServerClient(request), parsed.externalIds);
+  await queryCompleteRetrievals(createSupabaseServerClient(request), { externalIds: parsed.externalIds });
 
   // A disc that is no longer on the list is not worth an error page: it is off
   // it either way, which is what the admin asked for.

@@ -31,6 +31,14 @@ describe('markForDisposal', () => {
     });
   });
 
+  it('tells the route when the disc is already in hand', async () => {
+    const fetchMock = stubFetch({});
+
+    await markForDisposal({ ...input, alreadyInHand: true });
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ alreadyInHand: true });
+  });
+
   it('sends a cleared method as null', async () => {
     const fetchMock = stubFetch({});
 
