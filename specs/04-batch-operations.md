@@ -33,19 +33,25 @@ single request.
    earlier day.
 4. When the admin picks an action and presses "Suorita" (run), `window.confirm` states
    what will happen and to how many — e.g. "Poistetaanko 12 kiekkoa? Poistoa ei voi
-   peruuttaa."
+   peruuttaa." (delete 12 discs? the deletion cannot be undone). A mark names what the
+   discs become in the number that agrees with the count: singular for one disc,
+   plural for any other count — "Merkitäänkö 1 kiekko myytäväksi?" but "Merkitäänkö 12
+   kiekkoa myytäviksi?" (mark 12 discs for sale?). The report afterwards follows the same
+   rule. Until 2026-12-25 both kept the singular after every count.
 5. When the write returns, the bar reports it — "Poistettiin 12 kiekkoa." — the ticks
    clear and the list reloads. The report survives one more render with an empty
    selection so it does not vanish with the ticks.
    - When a disposal's discs were marked but their retrieval errands were not, the same
-     report carries both sentences and turns amber: "Merkittiin myytäväksi 50 kiekkoa.
+     report carries both sentences and turns amber: "Merkittiin myytäviksi 50 kiekkoa.
      Kiekot merkittiin, mutta noutolistalle lisääminen epäonnistui." The ticks still clear
      and the list still reloads, because the write did go through — pressing the action
      again is not the fix, and the notice deliberately sits where the plain report sits
      rather than beside the buttons.
 6. When fewer discs were reached than asked for, the report names the shortfall:
    "Poistettiin 10 kiekkoa. 2 kiekkoa jäi käsittelemättä – kiekkoja ei löytynyt tai niitä
-   ei voitu muuttaa."
+   ei voitu muuttaa." (2 discs were left out — not found, or could not be changed). A
+   single disc left out is named in the singular: "1 kiekko jäi käsittelemättä – kiekkoa
+   ei löytynyt tai sitä ei voitu muuttaa."
 7. When more than 20 discs are ticked, the write actions leave the dropdown and a note
    explains why: "Merkintä ja poisto koskevat enintään 20 kiekkoa kerralla – valitse
    pienempi joukko." The selection itself is not capped.
@@ -168,7 +174,7 @@ reports the shortfall without calling it an error.
   and the errands are not. That is answered as a **200 carrying both facts** — the count and
   a `warning` — not as a 500, because a 500 would throw the count away and tell the admin
   nothing happened, which is the one reading that is wrong. `batchActionNotice` puts the two
-  sentences in that order ("Merkittiin myytäväksi 50 kiekkoa. Kiekot merkittiin, mutta
+  sentences in that order ("Merkittiin myytäviksi 50 kiekkoa. Kiekot merkittiin, mutta
   noutolistalle lisääminen epäonnistui."), the ticks clear and the list reloads as they do
   after any write, and the line is amber where a plain report is not. Trying again is not
   the fix — the discs are already marked — so the notice sits where the "done" one does,
