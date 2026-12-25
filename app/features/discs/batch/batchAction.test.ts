@@ -33,15 +33,18 @@ describe('isBatchAction', () => {
 describe('confirmBatchAction', () => {
   it('says what is about to happen and to how many discs', () => {
     expect(confirmBatchAction('delete', 12)).toBe('Poistetaanko 12 kiekkoa? Poistoa ei voi peruuttaa.');
-    expect(confirmBatchAction('returnByMail', 12)).toBe('Merkitäänkö 12 kiekkoa palautetuksi (postitettu)?');
-    expect(confirmBatchAction('returnPickedUp', 12)).toBe('Merkitäänkö 12 kiekkoa palautetuksi (noudettu)?');
-    expect(confirmBatchAction('sell', 12)).toBe('Merkitäänkö 12 kiekkoa myytäväksi?');
-    expect(confirmBatchAction('donate', 12)).toBe('Merkitäänkö 12 kiekkoa lahjoitettavaksi?');
+    expect(confirmBatchAction('returnByMail', 12)).toBe('Merkitäänkö 12 kiekkoa palautetuiksi (postitettu)?');
+    expect(confirmBatchAction('returnPickedUp', 12)).toBe('Merkitäänkö 12 kiekkoa palautetuiksi (noudettu)?');
+    expect(confirmBatchAction('sell', 12)).toBe('Merkitäänkö 12 kiekkoa myytäviksi?');
+    expect(confirmBatchAction('donate', 12)).toBe('Merkitäänkö 12 kiekkoa lahjoitettaviksi?');
   });
 
-  it('counts one disc in the singular', () => {
+  it('counts one disc in the singular, and what it becomes too', () => {
     expect(confirmBatchAction('delete', 1)).toBe('Poistetaanko 1 kiekko? Poistoa ei voi peruuttaa.');
     expect(confirmBatchAction('returnByMail', 1)).toBe('Merkitäänkö 1 kiekko palautetuksi (postitettu)?');
+    expect(confirmBatchAction('returnPickedUp', 1)).toBe('Merkitäänkö 1 kiekko palautetuksi (noudettu)?');
+    expect(confirmBatchAction('sell', 1)).toBe('Merkitäänkö 1 kiekko myytäväksi?');
+    expect(confirmBatchAction('donate', 1)).toBe('Merkitäänkö 1 kiekko lahjoitettavaksi?');
   });
 });
 
@@ -49,8 +52,11 @@ describe('batchActionOutcome', () => {
   it('reports what was done when every disc was reached', () => {
     expect(batchActionOutcome('delete', 12, 12)).toBe('Poistettiin 12 kiekkoa.');
     expect(batchActionOutcome('returnPickedUp', 1, 1)).toBe('Merkittiin palautetuksi (noudettu) 1 kiekko.');
-    expect(batchActionOutcome('sell', 3, 3)).toBe('Merkittiin myytäväksi 3 kiekkoa.');
-    expect(batchActionOutcome('donate', 3, 3)).toBe('Merkittiin lahjoitettavaksi 3 kiekkoa.');
+    expect(batchActionOutcome('returnByMail', 3, 3)).toBe('Merkittiin palautetuiksi (postitettu) 3 kiekkoa.');
+    expect(batchActionOutcome('sell', 3, 3)).toBe('Merkittiin myytäviksi 3 kiekkoa.');
+    expect(batchActionOutcome('sell', 1, 1)).toBe('Merkittiin myytäväksi 1 kiekko.');
+    expect(batchActionOutcome('donate', 3, 3)).toBe('Merkittiin lahjoitettaviksi 3 kiekkoa.');
+    expect(batchActionOutcome('donate', 1, 1)).toBe('Merkittiin lahjoitettavaksi 1 kiekko.');
   });
 
   it('reports the shortfall rather than the number asked for', () => {
@@ -58,7 +64,7 @@ describe('batchActionOutcome', () => {
       'Poistettiin 10 kiekkoa. 2 kiekkoa jäi käsittelemättä – kiekkoja ei löytynyt tai niitä ei voitu muuttaa.',
     );
     expect(batchActionOutcome('returnByMail', 1, 2)).toBe(
-      'Merkittiin palautetuksi (postitettu) 1 kiekko. 1 kiekko jäi käsittelemättä – kiekkoja ei löytynyt tai niitä ei voitu muuttaa.',
+      'Merkittiin palautetuksi (postitettu) 1 kiekko. 1 kiekko jäi käsittelemättä – kiekkoa ei löytynyt tai sitä ei voitu muuttaa.',
     );
   });
 });
@@ -113,7 +119,7 @@ describe('batchActionNotice', () => {
   it('reports a clean run as done', () => {
     expect(batchActionNotice({ action: 'sell', affected: 3, requested: 3, warning: null })).toEqual({
       kind: 'done',
-      text: 'Merkittiin myytäväksi 3 kiekkoa.',
+      text: 'Merkittiin myytäviksi 3 kiekkoa.',
     });
   });
 
@@ -127,7 +133,7 @@ describe('batchActionNotice', () => {
       }),
     ).toEqual({
       kind: 'warning',
-      text: 'Merkittiin myytäväksi 50 kiekkoa. Kiekot merkittiin, mutta noutolistalle lisääminen epäonnistui.',
+      text: 'Merkittiin myytäviksi 50 kiekkoa. Kiekot merkittiin, mutta noutolistalle lisääminen epäonnistui.',
     });
   });
 
@@ -140,7 +146,7 @@ describe('batchActionNotice', () => {
         warning: 'Noutolistalle lisääminen epäonnistui.',
       }).text,
     ).toBe(
-      'Merkittiin lahjoitettavaksi 8 kiekkoa. 2 kiekkoa jäi käsittelemättä – kiekkoja ei löytynyt tai niitä ei voitu muuttaa. Noutolistalle lisääminen epäonnistui.',
+      'Merkittiin lahjoitettaviksi 8 kiekkoa. 2 kiekkoa jäi käsittelemättä – kiekkoja ei löytynyt tai niitä ei voitu muuttaa. Noutolistalle lisääminen epäonnistui.',
     );
   });
 });
